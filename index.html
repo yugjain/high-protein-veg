@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Protein">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Veg Protein Guide</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:#0f0f0f;color:#e8e8e8;
+  min-height:100vh;
+  padding:env(safe-area-inset-top,16px) 0 env(safe-area-inset-bottom,16px);
+}
+
+/* HEADER */
+.header{
+  padding:18px 16px 10px;
+  background:#0f0f0f;
+  position:sticky;top:0;z-index:100;
+  border-bottom:1px solid #1e1e1e;
+}
+.header h1{font-size:1.2rem;font-weight:700;color:#fff;line-height:1.2}
+.header p{font-size:.72rem;color:#666;margin-top:2px}
+
+/* METRIC NOTE */
+.metric-note{
+  font-size:.72rem;color:#555;
+  margin:10px 16px;padding:9px 12px;
+  background:#161616;border-left:3px solid #4ade80;border-radius:4px;
+  line-height:1.5;
+}
+.metric-note span{color:#4ade80;font-weight:600}
+
+/* SEARCH */
+.search-wrap{padding:8px 16px}
+.search-wrap input{
+  width:100%;padding:10px 14px;
+  background:#1a1a1a;border:1px solid #2a2a2a;
+  border-radius:10px;color:#e8e8e8;font-size:.9rem;
+  outline:none;transition:border-color .15s;
+}
+.search-wrap input:focus{border-color:#4ade80}
+.search-wrap input::placeholder{color:#444}
+
+/* FILTERS */
+.filters{
+  display:flex;gap:8px;padding:4px 16px 10px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.filters::-webkit-scrollbar{display:none}
+.filter-btn{
+  flex-shrink:0;padding:6px 14px;border-radius:20px;
+  border:1px solid #2a2a2a;background:#1a1a1a;
+  color:#888;font-size:.75rem;cursor:pointer;
+  white-space:nowrap;transition:all .15s;
+}
+.filter-btn.active{background:#4ade80;color:#000;border-color:#4ade80;font-weight:700}
+
+/* COUNT */
+.count-info{font-size:.72rem;color:#444;padding:0 16px 8px}
+.count-info span{color:#4ade80;font-weight:600}
+
+/* CARDS (mobile-first layout) */
+.cards{padding:0 12px;display:flex;flex-direction:column;gap:8px}
+
+.card{
+  background:#141414;border:1px solid #222;
+  border-radius:12px;padding:12px 14px;
+  cursor:pointer;transition:background .1s;
+}
+.card:active{background:#1a1a1a}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-name{font-weight:600;color:#fff;font-size:.88rem;line-height:1.3;flex:1}
+.card-cat{font-size:.67rem;color:#555;margin-top:2px}
+
+.score-badge{
+  flex-shrink:0;
+  background:#0d2e0d;border:1px solid #1a4a1a;
+  border-radius:8px;padding:4px 8px;text-align:center;
+}
+.score-num{font-size:1rem;font-weight:800;color:#4ade80;line-height:1}
+.score-lbl{font-size:.58rem;color:#2d7a2d;margin-top:1px}
+
+.bar-wrap{margin:8px 0 6px;display:flex;align-items:center;gap:8px}
+.bar-bg{flex:1;height:4px;background:#1e1e1e;border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#22c55e,#4ade80)}
+
+.card-stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{font-size:.75rem}
+.stat-lbl{color:#555;font-size:.65rem}
+.prot{color:#60a5fa;font-weight:700}
+.cal{color:#f97316;font-weight:700}
+.fat-c{color:#a78bfa}
+.carb-c{color:#fbbf24}
+
+.card-note{
+  font-size:.7rem;color:#555;margin-top:6px;
+  padding-top:6px;border-top:1px solid #1e1e1e;
+  display:none;
+}
+.card.expanded .card-note{display:block}
+
+.tag{
+  display:inline-block;padding:2px 7px;border-radius:8px;
+  font-size:.63rem;font-weight:600;margin-top:6px;
+}
+.tag-supplement{background:#3b1f5e;color:#c084fc}
+.tag-soy{background:#1e3a5f;color:#60a5fa}
+.tag-dairy{background:#3d1f00;color:#fb923c}
+.tag-legume{background:#1a2e05;color:#86efac}
+.tag-grain{background:#2d1b00;color:#fcd34d}
+.tag-other{background:#1f1f1f;color:#9ca3af}
+
+/* SORT BAR */
+.sort-bar{
+  display:flex;gap:6px;padding:4px 16px 8px;
+  overflow-x:auto;scrollbar-width:none;align-items:center;
+}
+.sort-bar::-webkit-scrollbar{display:none}
+.sort-lbl{font-size:.68rem;color:#555;flex-shrink:0}
+.sort-btn{
+  flex-shrink:0;padding:4px 10px;border-radius:12px;
+  border:1px solid #2a2a2a;background:transparent;
+  color:#666;font-size:.7rem;cursor:pointer;transition:all .15s;
+}
+.sort-btn.active{border-color:#4ade80;color:#4ade80}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 16px;color:#444;font-size:.85rem}
+
+/* INSTALL BANNER */
+.install-banner{
+  display:none;
+  margin:8px 16px;padding:10px 14px;
+  background:#1a2e1a;border:1px solid #2d4a2d;
+  border-radius:10px;
+  align-items:center;justify-content:space-between;gap:10px;
+}
+.install-banner.show{display:flex}
+.install-text{font-size:.78rem;color:#86efac;line-height:1.4}
+.install-btn{
+  flex-shrink:0;padding:6px 12px;
+  background:#4ade80;color:#000;
+  border:none;border-radius:8px;
+  font-size:.75rem;font-weight:700;cursor:pointer;
+}
+.dismiss-btn{
+  flex-shrink:0;background:none;border:none;
+  color:#555;font-size:1rem;cursor:pointer;padding:2px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💪 Veg Protein Guide</h1>
+  <p>Ranked by efficiency for a 2,000 kcal diet</p>
+</div>
+
+<div id="installBanner" class="install-banner">
+  <div class="install-text">Add to Home Screen for offline access</div>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="dismiss-btn" onclick="dismissInstall()">✕</button>
+</div>
+
+<div class="metric-note">
+  <span>Score = protein grams per 100 kcal.</span> Legumes, dals & grains shown as <span>dry uncooked weight</span>.
+</div>
+
+<div class="search-wrap">
+  <input type="search" id="searchInput" placeholder="Search foods..." oninput="applyFilters()" autocomplete="off">
+</div>
+
+<div class="filters">
+  <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn" onclick="setFilter('supplement',this)">Supplements</button>
+  <button class="filter-btn" onclick="setFilter('dairy',this)">Dairy & Eggs</button>
+  <button class="filter-btn" onclick="setFilter('legume',this)">Legumes & Dals</button>
+  <button class="filter-btn" onclick="setFilter('soy',this)">Soy-based</button>
+  <button class="filter-btn" onclick="setFilter('grain',this)">Grains & Seeds</button>
+  <button class="filter-btn" onclick="setFilter('other',this)">Nuts & Other</button>
+</div>
+
+<div class="sort-bar">
+  <span class="sort-lbl">Sort:</span>
+  <button class="sort-btn active" onclick="sortBy('score',this)">Score</button>
+  <button class="sort-btn" onclick="sortBy('protein',this)">Protein</button>
+  <button class="sort-btn" onclick="sortBy('calories',this)">Calories</button>
+  <button class="sort-btn" onclick="sortBy('name',this)">Name</button>
+</div>
+
+<div class="count-info" id="countInfo"></div>
+<div class="cards" id="cardList"></div>
+<div class="empty" id="emptyMsg" style="display:none">No results found</div>
+
+<script>
+const raw=[
+  ["Whey Protein Powder","Supplement",380,80,4,6,"supplement","Lacto-vegetarian only; gold standard"],
+  ["Casein Protein Powder","Supplement",370,75,3,8,"supplement","Slow-digest; great before bed"],
+  ["Plant Protein Powder (Pea/Rice)","Supplement",370,75,4,8,"supplement","Best plant option; complete amino profile"],
+  ["Soy Protein Powder","Supplement",330,70,3,10,"supplement","Complete protein; fully plant-based"],
+  ["Spirulina Powder","Supplement",290,57,8,24,"supplement","Complete + B12; use as supplement not meal"],
+  ["Seitan / Wheat Gluten","Other",370,75,1.9,14,"other","Highest whole-food protein; skip if gluten intolerant"],
+  ["Nutritional Yeast","Other",325,50,7,29,"other","Complete protein + B12; cheesy flavor"],
+  ["Moringa Powder","Other",205,27,6,27,"other","Underrated; easy to add to smoothies"],
+  ["Soya Chunks (dry / uncooked)","Soy-based",345,52,0.5,33,"soy","Highest whole-food plant protein; expands 3x when soaked"],
+  ["Tempeh","Soy-based",193,19,11,9,"soy","Fermented; excellent bioavailability + gut health"],
+  ["Edamame (fresh/frozen, raw)","Soy-based",122,11,5,10,"soy","Complete protein; great snack"],
+  ["Tofu — Firm/Extra-Firm (Briya, Soyarich)","Soy-based",120,14,6,3,"soy","Most common Indian brands; press before cooking"],
+  ["Tofu — Regular Firm (generic)","Soy-based",90,10,5,2,"soy","Standard supermarket firm tofu"],
+  ["Tofu — Silken","Soy-based",55,5,2.5,2,"soy","High water content; good for smoothies"],
+  ["Soy Milk (unsweetened)","Soy-based",33,3.3,1.8,1.5,"soy","Best plant milk for protein"],
+  ["Skyr (Icelandic Yogurt)","Dairy",63,11,0.2,4,"dairy","Best efficiency dairy product"],
+  ["Greek Yogurt (0% fat)","Dairy",59,10,0.4,3.6,"dairy","Top daily dairy pick"],
+  ["Cottage Cheese / Low-fat Paneer","Dairy",72,12,1,3,"dairy","Low-fat version is key"],
+  ["Eggs (whole)","Dairy",155,13,11,1,"dairy","Complete protein; lacto-ovo vegetarian"],
+  ["Paneer (regular)","Dairy",265,18,20,3,"dairy","High fat; watch portions in 2000 kcal diet"],
+  ["Low-fat Curd / Dahi","Dairy",63,5,1.5,7,"dairy","Better ratio than full-fat"],
+  ["Milk (toned / skimmed)","Dairy",42,3.4,1,5,"dairy","Very low cal; easy to drink in volume"],
+  ["Milk (full fat)","Dairy",61,3.2,3.3,4.8,"dairy","Common Indian staple"],
+  ["Curd / Dahi (full fat)","Dairy",98,3.5,5,9,"dairy","Lower efficiency than low-fat"],
+  ["Ricotta Cheese","Dairy",174,11,13,3,"dairy","Moderate efficiency"],
+  ["Cheese (Cheddar)","Dairy",402,25,33,1.3,"dairy","High protein but very calorie-dense"],
+  ["Horse Gram / Kulthi Dal (dry)","Legume/Dal",321,22,0.5,57,"legume","Exceptional protein; underused in urban India"],
+  ["Urad Dal / Black Lentil (dry)","Legume/Dal",347,25,1.6,59,"legume","High protein; idli/dosa base; high iron"],
+  ["Chana Dal (dry)","Legume/Dal",364,22,5,60,"legume","Low GI; good satiety"],
+  ["Masoor Dal / Red Lentils (dry)","Legume/Dal",352,26,1.1,60,"legume","Fastest cooking; great protein content"],
+  ["Toor / Arhar Dal (dry)","Legume/Dal",343,22,1.7,63,"legume","Most common Indian dal"],
+  ["Moong Dal (dry)","Legume/Dal",347,24,1.2,63,"legume","Easiest to digest"],
+  ["Green Mung Beans / Sabut Moong (dry)","Legume/Dal",347,24,1.2,63,"legume","Sprouted form even more efficient"],
+  ["Rajma / Kidney Beans (dry)","Legume/Dal",333,24,0.8,60,"legume","High fiber; complete with rice"],
+  ["Chickpeas / Chole (dry)","Legume/Dal",364,19,6,61,"legume","Versatile; hummus, curries"],
+  ["Black Beans (dry)","Legume/Dal",341,21,1.4,62,"legume","High antioxidants"],
+  ["Lobia / Black-eyed Peas (dry)","Legume/Dal",336,24,1.3,60,"legume","Underrated; solid protein"],
+  ["Moth Beans / Matki (dry)","Legume/Dal",343,23,1.6,62,"legume","Popular in Maharashtrian cooking"],
+  ["Sprouted Moong (raw)","Legume/Dal",30,3.2,0.2,5.9,"legume","Very low cal; no cooking needed"],
+  ["Green Peas (fresh/frozen, raw)","Legume/Dal",81,5.4,0.4,14,"legume","Good meal add-in"],
+  ["Hemp Seeds","Seed/Grain",553,31,49,9,"grain","Complete protein; very calorie-dense"],
+  ["Pumpkin Seeds (dry)","Seed/Grain",559,30,49,11,"grain","High zinc + protein"],
+  ["Sunflower Seeds (dry)","Seed/Grain",584,21,51,20,"grain","High fat; moderate protein"],
+  ["Sesame Seeds / Til (dry)","Seed/Grain",573,18,50,23,"grain","Common in Indian cooking"],
+  ["Flaxseeds (dry)","Seed/Grain",534,18,42,29,"grain","Better for omega-3 than protein"],
+  ["Chia Seeds (dry)","Seed/Grain",486,17,31,42,"grain","Good fiber; calorie-dense"],
+  ["Quinoa (dry)","Seed/Grain",368,14,6,64,"grain","Only complete protein grain"],
+  ["Amaranth / Rajgira (dry)","Seed/Grain",371,14,7,65,"grain","Used in fasting; decent protein"],
+  ["Oats (dry / rolled)","Seed/Grain",389,17,7,66,"grain","Good fiber; moderate protein"],
+  ["Whole Wheat / Atta (dry)","Seed/Grain",340,13,2.5,71,"grain","Not complete protein"],
+  ["Peanuts / Groundnuts (raw)","Nut",567,26,49,16,"other","Highest protein nut; calorie-dense"],
+  ["Peanut Butter (natural)","Nut",588,25,50,20,"other","Easy protein boost; watch portions"],
+  ["Almonds (raw)","Nut",579,21,50,22,"other","Good micronutrients; calorie-dense"],
+  ["Pistachios (raw)","Nut",560,20,45,28,"other","Good snack option"],
+  ["Cashews (raw)","Nut",553,18,44,30,"other","Lower protein than almonds"],
+  ["Walnuts (raw)","Nut",654,15,65,14,"other","Better for omega-3 than protein"],
+];
+
+const data=raw.map(r=>({
+  name:r[0],cat:r[1],calories:r[2],protein:r[3],fat:r[4],carbs:r[5],tag:r[6],note:r[7],
+  score:parseFloat((r[3]/r[2]*100).toFixed(1))
+}));
+
+const maxScore=Math.max(...data.map(d=>d.score));
+let currentFilter='all',sortKey='score',sortDir=-1;
+
+const tagMap={
+  supplement:['tag-supplement','Supplement'],
+  soy:['tag-soy','Soy-based'],
+  dairy:['tag-dairy','Dairy/Egg'],
+  legume:['tag-legume','Legume/Dal'],
+  grain:['tag-grain','Grain/Seed'],
+  other:['tag-other','Nut/Other'],
+};
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function sortBy(key,btn){
+  if(sortKey===key) sortDir*=-1; else{sortKey=key;sortDir=-1;}
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function toggleCard(el){
+  el.classList.toggle('expanded');
+}
+
+function applyFilters(){
+  const search=document.getElementById('searchInput').value.toLowerCase();
+  let filtered=data.filter(d=>{
+    const mf=currentFilter==='all'||d.tag===currentFilter;
+    const ms=d.name.toLowerCase().includes(search)||d.cat.toLowerCase().includes(search);
+    return mf&&ms;
+  });
+  filtered.sort((a,b)=>{
+    let va=a[sortKey],vb=b[sortKey];
+    if(typeof va==='string') return sortDir*va.localeCompare(vb);
+    return sortDir*(vb-va);
+  });
+
+  const list=document.getElementById('cardList');
+  const empty=document.getElementById('emptyMsg');
+  document.getElementById('countInfo').innerHTML=`Showing <span>${filtered.length}</span> of ${data.length} foods — tap a card for notes`;
+
+  if(!filtered.length){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+
+  list.innerHTML=filtered.map((d,i)=>{
+    const[cls,label]=tagMap[d.tag];
+    const w=Math.round(d.score/maxScore*100);
+    return`<div class="card" onclick="toggleCard(this)">
+      <div class="card-top">
+        <div>
+          <div class="card-name">${i+1}. ${d.name}</div>
+          <div class="card-cat">${d.cat}</div>
+          <span class="tag ${cls}">${label}</span>
+        </div>
+        <div class="score-badge">
+          <div class="score-num">${d.score}</div>
+          <div class="score-lbl">score</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-bg"><div class="bar-fill" style="width:${w}%"></div></div>
+      </div>
+      <div class="card-stats">
+        <div class="stat"><span class="prot">${d.protein}g</span><br><span class="stat-lbl">protein</span></div>
+        <div class="stat"><span class="cal">${d.calories}</span><br><span class="stat-lbl">kcal</span></div>
+        <div class="stat"><span class="fat-c">${d.fat}g</span><br><span class="stat-lbl">fat</span></div>
+        <div class="stat"><span class="carb-c">${d.carbs}g</span><br><span class="stat-lbl">carbs</span></div>
+      </div>
+      <div class="card-note">📝 ${d.note}</div>
+    </div>`;
+  }).join('');
+}
+
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click',async()=>{
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    const{outcome}=await deferredPrompt.userChoice;
+    deferredPrompt=null;
+    document.getElementById('installBanner').classList.remove('show');
+  }
+});
+function dismissInstall(){
+  document.getElementById('installBanner').classList.remove('show');
+}
+
+// Register service worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js');
+}
+
+applyFilters();
+</script>
+</body>
+</html>
